@@ -391,7 +391,9 @@ export function AppShell() {
         )}
       </div>
 
-      {store.hydrated && <FirstVisitGuide locale={locale} />}
+      {store.hydrated && !needsOnboarding && (
+        <FirstVisitGuide locale={locale} />
+      )}
 
       <OfferingPicker
         open={offerOpen}
