@@ -12,6 +12,6 @@ export async function GET(request: Request) {
     return Response.json({ premium });
   } catch (e) {
     console.error("[checkout/verify]", e);
-    return jsonError("verify_failed", 500);
+    return jsonError("verify_failed", 500, e);
   }
 }

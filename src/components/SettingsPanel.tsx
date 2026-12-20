@@ -156,7 +156,10 @@ export function SettingsPanel({
   return (
     <div className="animate-fade-in space-y-8 pb-8">
       {toast && (
-        <p className="border border-line bg-bg-soft px-3 py-2 text-center font-serif text-base tracking-wide text-ink-muted">
+        <p
+          role="status"
+          className="fixed inset-x-4 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-md border border-line bg-bg-soft px-3 py-3 text-center font-serif text-base tracking-wide text-ink-muted"
+        >
           {toast}
         </p>
       )}

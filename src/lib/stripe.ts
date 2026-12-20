@@ -36,8 +36,20 @@ export function appUrl(request: Request): string {
 
 export const TIP_AMOUNTS = [300, 500, 1000] as const;
 
-export function jsonError(message: string, status: number) {
-  return Response.json({ error: message }, { status });
+export function jsonError(message: string, status: number, cause?: unknown) {
+  return Response.json({ error: message, ...describeError(cause) }, { status });
+}
+
+/** Non-secret hints (Stripe error type/code, missing env) for diagnosing failures. */
+function describeError(e: unknown): { reason?: string; code?: string } {
+  if (!e) return {};
+  if (e instanceof Stripe.errors.StripeError) {
+    return { reason: e.type, code: e.code ?? e.param ?? undefined };
+  }
+  if (e instanceof Error && /is not set$/.test(e.message)) {
+    return { reason: "config", code: e.message.split(" ")[0] };
+  }
+  return { reason: "unknown" };
 }
 
 /** Paid, premium-tagged, containing the premium price, and not refunded. */

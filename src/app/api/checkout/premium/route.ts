@@ -18,6 +18,6 @@ export async function POST(request: Request) {
     return Response.json({ url: session.url });
   } catch (e) {
     console.error("[checkout/premium]", e);
-    return jsonError("checkout_failed", 500);
+    return jsonError("checkout_failed", 500, e);
   }
 }

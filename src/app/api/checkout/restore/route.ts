@@ -32,6 +32,6 @@ export async function POST(request: Request) {
     return Response.json({ premium: false });
   } catch (e) {
     console.error("[checkout/restore]", e);
-    return jsonError("restore_failed", 500);
+    return jsonError("restore_failed", 500, e);
   }
 }
