@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f5f0;
-  --bg-soft: #f0ede6;
+  --bg: #faf8f5;
+  --bg-soft: #f4f1ea;
   --paper: #faf8f5;
   --ink: #2c2c2a;
   --ink-muted: #6b6a66;
@@ -14,7 +14,7 @@
   --stone-dark: #a8a297;
   --moss: #5c6b57;
   --leaf: #8b7d5e;
-  --dust: rgba(70, 68, 60, 0.32);
+  --dust: rgba(70, 68, 60, 0.28);
 }
 
 @theme inline {
@@ -110,6 +110,96 @@ body {
 
 .animate-weed-pull {
   animation: weed-pull 0.5s ease-out forwards;
+}
+
+/* Weed patch: lifts softly and fades */
+@keyframes weed-float {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    opacity: 0.9;
+    transform: translateY(-8px) scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.96);
+  }
+}
+
+.animate-weed-float {
+  animation: weed-float 0.8s ease-out forwards;
+}
+
+/* Fallen leaves: brushed aside */
+@keyframes leaf-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--sweep-dir, 1) * 70px))
+      rotate(calc(var(--sweep-dir, 1) * 22deg));
+  }
+}
+
+.animate-leaf-sweep {
+  animation: leaf-sweep 0.65s cubic-bezier(0.3, 0.6, 0.4, 1) forwards;
+}
+
+/* Cleaning tool: small quick wobble on tap */
+@keyframes tool-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(5deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+
+.animate-tool-shake {
+  animation: tool-shake 0.45s ease-in-out;
+  transform-origin: 50% 90%;
+}
+
+/* Incense smoke wisp rising */
+@keyframes smoke-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 6px) scaleY(0.85);
+  }
+  18% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--smoke-drift, 4px), -22px) scaleY(1.15);
+  }
+}
+
+.smoke-wisp {
+  animation: smoke-rise 4.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smoke-wisp,
+  .animate-tool-shake {
+    animation: none;
+  }
 }
 
 .animate-offering-settle {

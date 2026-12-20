@@ -10,6 +10,8 @@ export type SeasonTheme = "none" | "spring" | "summer" | "autumn" | "winter";
 
 export type OfferingPresetId =
   | "flowers"
+  | "flowers2"
+  | "sake"
   | "candle"
   | "coffee"
   | "tea"
@@ -62,9 +64,14 @@ export interface GraveProfile {
   lastCleanedAt?: string;
   lastPolishedAt?: string;
   debugExtraDays?: number;
+  /** Portrait placement on the garden scene (percent) */
+  portraitX?: number;
+  portraitY?: number;
+  /** Portrait size multiplier (1 = default) */
+  portraitScale?: number;
 }
 
-/** Free: single photo. Premium / MVP-unlocked: many. Toggle via premiumUnlocked. */
+/** Free: single photo. Premium: many. */
 export const FREE_PHOTO_LIMIT = 1;
 export const PREMIUM_PHOTO_LIMIT = 24;
 
@@ -121,7 +128,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   locale: "ja",
   activeGraveId: null,
   notificationsEnabled: false,
-  premiumUnlocked: true,
+  premiumUnlocked: false,
   seasonTheme: "none",
   hasSeenOnboarding: false,
 };

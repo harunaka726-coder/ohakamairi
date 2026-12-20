@@ -83,6 +83,10 @@ export function formatDateJa(parts: DateParts): string {
   return `${parts.year}年${parts.month}月${parts.day}日（${toWareki(parts)}）`;
 }
 
+export function formatDateJaPlain(parts: DateParts): string {
+  return `${parts.year}年${parts.month}月${parts.day}日`;
+}
+
 export function formatDateEn(parts: DateParts): string {
   const d = toDate(parts);
   return d.toLocaleDateString("en-US", {

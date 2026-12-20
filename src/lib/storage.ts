@@ -6,6 +6,7 @@ import {
   type VisitLog,
   DEFAULT_SETTINGS,
 } from "./types";
+import { readPremiumFlag } from "./premiumFlag";
 
 const STORAGE_KEY = "quiet-memorial-garden:v1";
 
@@ -31,8 +32,7 @@ export function loadAppData(): AppData {
       settings: {
         ...DEFAULT_SETTINGS,
         ...parsed.settings,
-        // MVP: all features unlocked (multi-space, multi-photo, etc.)
-        premiumUnlocked: true,
+        premiumUnlocked: readPremiumFlag(),
       },
       graves: parsed.graves ?? [],
       offerings: parsed.offerings ?? [],

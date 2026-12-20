@@ -8,6 +8,7 @@ export const LEGAL_URLS = {
   privacyEn: `${GITHUB_PAGES_BASE}/privacy-en.html`,
   termsJa: `${GITHUB_PAGES_BASE}/terms-ja.html`,
   termsEn: `${GITHUB_PAGES_BASE}/terms-en.html`,
+  tokushoho: `${GITHUB_PAGES_BASE}/tokushoho.html`,
   contactJa: "https://forms.gle/ZpgZskm6kSY4msGJ8",
   contactEn: "https://forms.gle/Kib4Kx7DwuChztTu7",
 } as const;

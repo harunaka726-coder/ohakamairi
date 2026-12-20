@@ -1,16 +1,31 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { softHaptic } from "@/lib/haptic";
+import type { Point, Rect } from "@/lib/sceneLayout";
+
+export type DebrisKind = "weed" | "leaf";
 
 export interface DebrisItem {
   id: string;
   x: number;
   y: number;
-  kind: "weed" | "leaf";
-  rotate: number;
-  size: number;
+  width: number;
+  flip: boolean;
+  tilt: number;
+  sweepDir: 1 | -1;
   removing?: boolean;
+}
+
+const DEBRIS_SRC: Record<DebrisKind, string> = {
+  weed: "/cleaning/glass.png",
+  leaf: "/cleaning/leaves.png",
+};
+
+/** Spring–summer grows weeds; autumn–winter drops leaves. */
+export function seasonalDebrisKind(date: Date = new Date()): DebrisKind {
+  const m = date.getMonth() + 1;
+  return m >= 3 && m <= 8 ? "weed" : "leaf";
 }
 
 function seeded(seed: number) {
@@ -21,39 +36,66 @@ function seeded(seed: number) {
   };
 }
 
-function makeDebris(count: number, seed: number): DebrisItem[] {
+function makeDebris(count: number, seed: number, zones: Rect[]): DebrisItem[] {
   const rand = seeded(seed || 1);
+  const areas = zones.map((z) => (z.x1 - z.x0) * (z.y1 - z.y0));
+  const total = areas.reduce((a, b) => a + b, 0) || 1;
+  const pickZone = () => {
+    let r = rand() * total;
+    for (let i = 0; i < zones.length; i++) {
+      r -= areas[i];
+      if (r <= 0) return zones[i];
+    }
+    return zones[zones.length - 1];
+  };
   const items: DebrisItem[] = [];
   for (let i = 0; i < count; i++) {
+    const z = pickZone();
+    const x = z.x0 + rand() * (z.x1 - z.x0);
     items.push({
       id: `d_${i}_${seed}`,
-      x: 8 + rand() * 84,
-      y: 55 + rand() * 38,
-      kind: rand() > 0.45 ? "leaf" : "weed",
-      rotate: rand() * 360,
-      size: 14 + rand() * 18,
+      x,
+      y: z.y0 + rand() * (z.y1 - z.y0),
+      width: 40 + rand() * 26,
+      flip: rand() > 0.5,
+      tilt: rand() * 10 - 5,
+      sweepDir: x < (z.x0 + z.x1) / 2 ? -1 : 1,
     });
   }
   return items;
 }
 
+const REMOVE_MS = { weed: 800, leaf: 650 } as const;
+
 function WeedLayerInner({
   count,
   seed,
+  kind,
   hint,
+  zones,
+  toScene,
+  sweepKey,
   onAllCleared,
 }: {
   count: number;
   seed: number;
+  kind: DebrisKind;
   hint: string;
+  zones: Rect[];
+  toScene: (p: Point) => Point;
+  sweepKey: number;
   onAllCleared: () => void;
 }) {
-  const [items, setItems] = useState(() => makeDebris(count, seed + count));
+  const [items, setItems] = useState(() =>
+    makeDebris(count, seed + count, zones)
+  );
   const clearedRef = useRef(false);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
 
   const removeOne = useCallback(
-    (id: string) => {
-      softHaptic(15);
+    (id: string, haptic = true) => {
+      if (haptic) softHaptic(15);
       setItems((prev) => {
         if (prev.find((it) => it.id === id)?.removing) return prev;
         setTimeout(() => {
@@ -65,119 +107,120 @@ function WeedLayerInner({
             }
             return filtered;
           });
-        }, 500);
+        }, REMOVE_MS[kind]);
         return prev.map((it) =>
           it.id === id ? { ...it, removing: true } : it
         );
       });
     },
-    [onAllCleared]
+    [onAllCleared, kind]
   );
+
+  // Cleaning tool sweeps everything, one patch at a time
+  const mountSweepKey = useRef(sweepKey);
+  useEffect(() => {
+    if (sweepKey === mountSweepKey.current) return;
+    const pending = itemsRef.current.filter((it) => !it.removing);
+    const timers = pending.map((it, i) =>
+      setTimeout(() => removeOne(it.id, i === 0), 260 + i * 240)
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [sweepKey, removeOne]);
 
   if (items.length === 0) return null;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center font-sans text-[11px] text-ink-faint">
-        {hint}
-      </p>
-      {items.map((it) => (
-        <button
-          key={it.id}
-          type="button"
-          aria-label={it.kind}
-          className={`pointer-events-auto absolute touch-manipulation ${
-            it.removing ? "animate-weed-pull" : ""
-          }`}
-          style={
-            {
-              left: `${it.x}%`,
-              top: `${it.y}%`,
-              width: Math.max(it.size, 44),
-              height: Math.max(it.size, 44),
-              "--weed-rot": `${it.rotate}deg`,
-              transform: it.removing
-                ? undefined
-                : `translate(-50%, -50%) rotate(${it.rotate}deg)`,
-            } as React.CSSProperties
-          }
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!it.removing) removeOne(it.id);
-          }}
-        >
-          <span
-            className="absolute left-1/2 top-1/2 block"
+      {hint && (
+        <p className="pointer-events-none absolute bottom-3 left-0 right-0 text-center font-sans text-[11px] text-ink-faint">
+          {hint}
+        </p>
+      )}
+      {items.map((it) => {
+        const raw = toScene(it);
+        const p = { x: Math.min(95, Math.max(5, raw.x)), y: raw.y };
+        const anim = it.removing
+          ? kind === "weed"
+            ? "animate-weed-float"
+            : "animate-leaf-sweep"
+          : "";
+        return (
+          <button
+            key={it.id}
+            type="button"
+            aria-label={kind}
+            className="pointer-events-auto absolute flex min-h-[44px] min-w-[44px] touch-manipulation items-end justify-center"
             style={{
-              width: it.size,
-              height: it.size,
-              transform: "translate(-50%, -50%)",
+              left: `${p.x}%`,
+              top: `${p.y}%`,
+              transform: "translate(-50%, -100%)",
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!it.removing) removeOne(it.id);
             }}
           >
-            {it.kind === "weed" ? <WeedSvg /> : <LeafSvg />}
-          </span>
-        </button>
-      ))}
+            <span
+              className={`block ${anim}`}
+              style={{ "--sweep-dir": it.sweepDir } as React.CSSProperties}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={DEBRIS_SRC[kind]}
+                alt=""
+                draggable={false}
+                className="block h-auto max-w-none"
+                style={{
+                  width: it.width,
+                  transform: `rotate(${it.tilt}deg) scaleX(${it.flip ? -1 : 1})`,
+                }}
+              />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
+
+const DEFAULT_ZONES: Rect[] = [{ x0: 18, x1: 82, y0: 72, y1: 88 }];
+const identity = (p: Point) => p;
 
 export function WeedLayer({
   decay,
   seed,
   hint,
+  kind = "weed",
+  zones = DEFAULT_ZONES,
+  toScene = identity,
+  sweepKey = 0,
+  maxCount = 7,
   onAllCleared,
 }: {
   decay: number;
   seed: number;
   hint: string;
+  kind?: DebrisKind;
+  zones?: Rect[];
+  toScene?: (p: Point) => Point;
+  /** Bump to sweep all debris away */
+  sweepKey?: number;
+  maxCount?: number;
   onAllCleared: () => void;
 }) {
-  const count = Math.round(decay * 12);
+  const count = Math.round(decay * maxCount);
   if (count <= 0) return null;
   return (
     <WeedLayerInner
-      key={`${seed}-${count}`}
+      key={`${seed}-${count}-${kind}`}
       count={count}
       seed={seed}
+      kind={kind}
       hint={hint}
+      zones={zones}
+      toScene={toScene}
+      sweepKey={sweepKey}
       onAllCleared={onAllCleared}
     />
-  );
-}
-
-function WeedSvg() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-full w-full text-moss">
-      <path
-        fill="currentColor"
-        d="M12 22c0-6 2.5-10 4-13-2 1-3.5 3-4 5-.5-2-2-4-4-5 1.5 3 4 7 4 13z"
-        opacity="0.85"
-      />
-      <path
-        fill="currentColor"
-        d="M11 10c-1-3-3-5-5-6 2 2 3.5 4.5 4 7 .2-1.5 1-3 2.5-4.5C11.5 8 11.2 9 11 10z"
-        opacity="0.7"
-      />
-    </svg>
-  );
-}
-
-function LeafSvg() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-full w-full text-leaf">
-      <path
-        fill="currentColor"
-        d="M12 3c6 2 9 7 8 12-4 1-9-1-12-5S6 4 12 3z"
-        opacity="0.9"
-      />
-      <path
-        stroke="#6b5340"
-        strokeWidth="0.8"
-        fill="none"
-        d="M12 5c0 5-1 9-3 12"
-        opacity="0.5"
-      />
-    </svg>
   );
 }

@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { t } from "@/i18n";
-import { COPYRIGHT, LEGAL_URLS } from "@/lib/legal";
+import { LEGAL_URLS } from "@/lib/legal";
 import type { Locale } from "@/lib/types";
+import { SiteCopyright } from "@/components/SiteCopyright";
 
 export default function HelpPage() {
   const [locale, setLocale] = useState<Locale>("ja");
@@ -81,40 +82,43 @@ export default function HelpPage() {
         </section>
 
         <section className="mt-10 space-y-3 border-t border-line pt-6 text-center font-sans text-sm text-ink-muted">
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Link
+            href="/"
+            className="inline-block text-accent underline-offset-4 hover:underline"
+          >
+            {locale === "ja" ? "お参りに戻る" : "Back to garden"}
+          </Link>
+          <p className="text-xs text-ink-faint">
             <a
               href={privacyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-line underline-offset-4"
+              className="underline decoration-line underline-offset-2"
             >
               {dict.privacyLink}
             </a>
+            {" · "}
             <a
               href={termsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-line underline-offset-4"
+              className="underline decoration-line underline-offset-2"
             >
               {dict.termsLink}
             </a>
+            {" · "}
             <a
               href={contactUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-line underline-offset-4"
+              className="underline decoration-line underline-offset-2"
             >
               {dict.contactLink}
             </a>
-          </div>
-          <p className="text-xs text-ink-faint">{COPYRIGHT}</p>
-          <Link
-            href="/"
-            className="inline-block pt-2 text-accent underline-offset-4 hover:underline"
-          >
-            {locale === "ja" ? "お参りに戻る" : "Back to garden"}
-          </Link>
+          </p>
         </section>
+
+        <SiteCopyright className="pb-24 pt-8" />
       </div>
 
       <BottomNav locale={locale} />

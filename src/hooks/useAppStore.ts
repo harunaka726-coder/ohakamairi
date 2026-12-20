@@ -4,6 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { track } from "@/lib/analytics";
 import { formatISODate } from "@/lib/dates";
 import { canCreateGrave } from "@/lib/premium";
+import { readPremiumFlag, writePremiumFlag } from "@/lib/premiumFlag";
 import { applySampleToData } from "@/lib/sample";
 import {
   exportJson,
@@ -46,8 +47,17 @@ export function useAppStore() {
   );
 
   const persist = useCallback((next: AppData) => {
-    return setStoreData(next);
+    return setStoreData({
+      ...next,
+      settings: { ...next.settings, premiumUnlocked: readPremiumFlag() },
+    });
   }, []);
+
+  const unlockPremium = useCallback(() => {
+    writePremiumFlag();
+    persist(getStoreSnapshot());
+    track("premium_unlocked");
+  }, [persist]);
 
   const settings = data.settings;
 
@@ -123,8 +133,6 @@ export function useAppStore() {
           ...data.settings,
           activeGraveId: grave.id,
           hasSeenOnboarding: true,
-          // Keep multi-space usable in MVP
-          premiumUnlocked: true,
         },
         graves: [...data.graves, grave],
       });
@@ -351,28 +359,37 @@ export function useAppStore() {
       presetId: OfferingPresetId,
       memo: string | undefined,
       photoBase64: string | undefined,
-      note: string
+      note: string,
+      positions?: { x: number; y: number }[]
     ) => {
       if (!data || !activeGrave) return;
       const now = new Date().toISOString();
-      const id = uid("offering");
       const existing = data.offerings.filter((o) => o.graveId === activeGrave.id);
-      // lazy import avoided — inline slot math
-      const col = existing.length % 5;
-      const row = Math.floor(existing.length / 5);
-      const item: OfferingItem = {
-        id,
+      // Place near the stone pedestal in the full-bleed grave photo
+      const col = existing.length % 4;
+      const row = Math.floor(existing.length / 4);
+      const slots =
+        positions && positions.length > 0
+          ? positions
+          : [
+              {
+                x: Math.min(72, Math.max(28, 38 + col * 8)),
+                y: Math.min(68, Math.max(52, 58 + row * 4)),
+              },
+            ];
+      const items: OfferingItem[] = slots.map((p) => ({
+        id: uid("offering"),
         graveId: activeGrave.id,
         presetId,
         memo,
         photoBase64,
         placedAt: now,
-        x: Math.min(92, Math.max(8, 18 + col * 16)),
-        y: Math.min(94, Math.max(55, 80 + row * 7)),
-      };
+        x: p.x,
+        y: p.y,
+      }));
       persist({
         ...data,
-        offerings: [...data.offerings, item],
+        offerings: [...data.offerings, ...items],
         logs: mergeTodayLog(data, activeGrave.id, "offer", note, now),
       });
       track("offering_placed", { preset: presetId });
@@ -472,7 +489,6 @@ export function useAppStore() {
         ...DEFAULT_SETTINGS,
         locale,
         hasSeenOnboarding: false,
-        premiumUnlocked: true,
       },
       graves: [],
       offerings: [],
@@ -508,6 +524,7 @@ export function useAppStore() {
     backupProfile,
     restore,
     clearAllData,
+    unlockPremium,
     setSeasonTheme,
     appendLog,
   };

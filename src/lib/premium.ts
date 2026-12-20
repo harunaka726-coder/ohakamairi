@@ -5,8 +5,8 @@ import {
 } from "./types";
 
 /**
- * Premium feature flags for future one-time unlock (~¥500).
- * MVP: premiumUnlocked defaults to true so everything is available.
+ * Premium feature gating for the one-time unlock (¥500, Stripe Checkout).
+ * premiumUnlocked is derived from the `pm_is_premium` localStorage flag.
  */
 
 export type PremiumFeature =

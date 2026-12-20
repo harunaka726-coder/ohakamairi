@@ -6,37 +6,8 @@ import { t } from "@/i18n";
 import { softHaptic } from "@/lib/haptic";
 import { canUseFeature } from "@/lib/premium";
 import type { Locale, OfferingPresetId } from "@/lib/types";
-
-const PRESETS: OfferingPresetId[] = [
-  "flowers",
-  "candle",
-  "coffee",
-  "tea",
-  "wine",
-  "beer",
-  "fruit",
-  "pet_treat",
-  "green_tea",
-  "water",
-  "wagashi",
-  "incense",
-];
-
-const EMOJI: Record<OfferingPresetId, string> = {
-  flowers: "🌸",
-  candle: "🕯️",
-  coffee: "☕",
-  tea: "🫖",
-  wine: "🍷",
-  beer: "🍺",
-  fruit: "🍊",
-  pet_treat: "🦴",
-  green_tea: "🍵",
-  water: "💧",
-  wagashi: "🍡",
-  incense: "🪔",
-  custom: "🖼️",
-};
+import { ImageIcon } from "lucide-react";
+import { OFFERING_PRESETS, OfferingIcon } from "./OfferingIcon";
 
 export function OfferingPicker({
   open,
@@ -81,8 +52,8 @@ export function OfferingPicker({
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1">
-          {PRESETS.map((id) => (
+        <div className="grid grid-cols-3 gap-1.5">
+          {OFFERING_PRESETS.map((id) => (
             <button
               key={id}
               type="button"
@@ -90,13 +61,15 @@ export function OfferingPicker({
                 setSelected(id);
                 setCustomPhoto(undefined);
               }}
-              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center font-sans text-[11px] transition ${
+              className={`flex min-h-[88px] flex-col items-center justify-end gap-1.5 rounded-md px-1 pb-2 pt-3 text-center font-sans text-xs transition ${
                 selected === id && !customPhoto
                   ? "bg-bg-soft ring-1 ring-accent"
                   : "hover:bg-bg-soft/60"
               }`}
             >
-              <span className="text-xl">{EMOJI[id]}</span>
+              <span className="flex h-12 items-end justify-center">
+                <OfferingIcon presetId={id} size={48} />
+              </span>
               <span className="text-ink-muted">{dict.offerings[id]}</span>
             </button>
           ))}
@@ -104,13 +77,24 @@ export function OfferingPicker({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center font-sans text-[11px] transition ${
+              className={`flex min-h-[88px] flex-col items-center justify-end gap-1.5 rounded-md px-1 pb-2 pt-3 text-center font-sans text-xs transition ${
                 customPhoto
                   ? "bg-bg-soft ring-1 ring-accent"
                   : "hover:bg-bg-soft/60"
               }`}
             >
-              <span className="text-xl">{EMOJI.custom}</span>
+              <span className="flex h-12 items-end justify-center text-ink-muted">
+                {customPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={customPhoto}
+                    alt=""
+                    className="h-10 w-10 rounded-sm border border-line object-cover"
+                  />
+                ) : (
+                  <ImageIcon size={26} strokeWidth={1.3} />
+                )}
+              </span>
               <span className="text-ink-muted">{dict.customPhoto}</span>
             </button>
           )}

@@ -32,6 +32,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+.dev.vars*
+
+# local-only assets
+desktop.ini
+public/ui-reference.jpg
+public/grave-base.jpg
+store/*
+!store/icon2.png
+
+# cloudflare / opennext
+.open-next
+.wrangler
 
 # vercel
 .vercel

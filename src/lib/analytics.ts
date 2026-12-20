@@ -1,6 +1,6 @@
 /**
- * Anonymous analytics wrapper.
- * Swap the body later for Plausible / Umami / GA4 — never send PII.
+ * Anonymous analytics wrapper around GA4 (gtag). Never send PII:
+ * no names, photos, dates, memos or emails.
  */
 
 export type AnalyticsEvent =
@@ -15,8 +15,17 @@ export type AnalyticsEvent =
 
 export type AnalyticsProps = Record<string, string | number | boolean | undefined>;
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 export function track(event: AnalyticsEvent, props?: AnalyticsProps): void {
   if (typeof window === "undefined") return;
-  // Intentionally no personal data (names, photos, dates, memos).
-  console.log("[analytics]", event, props ?? {});
+  if (window.gtag) {
+    window.gtag("event", event, props ?? {});
+  } else if (process.env.NODE_ENV !== "production") {
+    console.log("[analytics]", event, props ?? {});
+  }
 }

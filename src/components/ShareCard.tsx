@@ -10,34 +10,22 @@ import { getDisplayPhotos, pickRandomPhoto } from "@/lib/photos";
 import type { GraveProfile, Locale, OfferingItem } from "@/lib/types";
 import { OFFERING_FADE_DAYS } from "@/lib/types";
 import { GraveVisual } from "./GraveVisual";
-
-const OFFERING_EMOJI: Record<string, string> = {
-  flowers: "🌸",
-  candle: "🕯️",
-  coffee: "☕",
-  tea: "🫖",
-  wine: "🍷",
-  beer: "🍺",
-  fruit: "🍊",
-  pet_treat: "🦴",
-  green_tea: "🍵",
-  water: "💧",
-  wagashi: "🍡",
-  incense: "🪔",
-  custom: "🖼️",
-};
+import { OfferingIcon } from "./OfferingIcon";
 
 export function ShareCard({
   open,
   grave,
   offerings,
   locale,
+  snapshot,
   onClose,
 }: {
   open: boolean;
   grave: GraveProfile;
   offerings: OfferingItem[];
   locale: Locale;
+  /** Capture of the live scene; null while capturing, undefined to fall back to the drawn card. */
+  snapshot?: string | null;
   onClose: () => void;
 }) {
   const dict = t(locale);
@@ -146,6 +134,18 @@ export function ShareCard({
               {dict.shareMessage}
             </p>
 
+            {snapshot !== undefined ? (
+              <div className="mx-auto mt-4 w-full max-w-[260px] overflow-hidden rounded-md border border-line bg-bg-soft">
+                {snapshot ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={snapshot} alt="" className="block w-full" />
+                ) : (
+                  <div className="flex aspect-[9/16] items-center justify-center font-serif text-sm text-ink-faint">
+                    …
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="relative mx-auto mt-4 aspect-[3/4] w-full max-w-[260px] overflow-hidden rounded-md border border-line bg-gradient-to-b from-[#ebe4d8] via-[#e7dfd2] to-[#d5cbb8]">
               <div className="absolute inset-x-0 bottom-0 h-[40%] bg-gradient-to-t from-[#c9b89a]/70 to-transparent" />
               <div className="absolute inset-0 flex scale-[0.72] flex-col items-center justify-center">
@@ -157,25 +157,19 @@ export function ShareCard({
                 />
               </div>
               {visibleOfferings.length > 0 && (
-                <div className="absolute bottom-[10%] left-1/2 flex -translate-x-1/2 gap-2">
-                  {visibleOfferings.slice(0, 4).map((o) =>
-                    o.presetId === "custom" && o.photoBase64 ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={o.id}
-                        src={o.photoBase64}
-                        alt=""
-                        className="h-8 w-8 rounded object-cover"
-                      />
-                    ) : (
-                      <span key={o.id} className="text-lg">
-                        {OFFERING_EMOJI[o.presetId] ?? "✦"}
-                      </span>
-                    )
-                  )}
+                <div className="absolute bottom-[10%] left-1/2 flex -translate-x-1/2 items-end gap-2">
+                  {visibleOfferings.slice(0, 4).map((o) => (
+                    <OfferingIcon
+                      key={o.id}
+                      presetId={o.presetId}
+                      photo={o.photoBase64}
+                      size={34}
+                    />
+                  ))}
                 </div>
               )}
             </div>
+            )}
 
             <p className="mt-4 font-serif text-sm tracking-wider text-ink-muted">
               {grave.nickname || grave.name}
@@ -189,7 +183,7 @@ export function ShareCard({
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || snapshot === null}
             onClick={share}
             className="tap-target flex items-center justify-center gap-1.5 rounded-md bg-accent py-3 font-sans text-sm text-paper disabled:opacity-60"
           >
@@ -198,7 +192,7 @@ export function ShareCard({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || snapshot === null}
             onClick={download}
             className="tap-target flex items-center justify-center gap-1.5 rounded-md border border-line bg-paper py-3 font-sans text-sm text-ink-muted disabled:opacity-60"
           >

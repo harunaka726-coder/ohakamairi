@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarPlus,
   ChevronDown,
@@ -13,9 +13,17 @@ import {
 } from "lucide-react";
 import { t } from "@/i18n";
 import { track } from "@/lib/analytics";
+import {
+  restorePremium,
+  startPremiumCheckout,
+  startTipCheckout,
+} from "@/lib/checkout";
 import { buildIcs, downloadIcs, memorialIcsEvents } from "@/lib/ics";
-import { COPYRIGHT, LEGAL_URLS } from "@/lib/legal";
+import { LEGAL_URLS } from "@/lib/legal";
+import { PREMIUM_PLACEHOLDER } from "@/lib/premium";
 import type { AppSettings, GraveProfile, Locale } from "@/lib/types";
+
+const TIP_AMOUNTS = [300, 500, 1000] as const;
 
 export function SettingsPanel({
   settings,
@@ -26,6 +34,7 @@ export function SettingsPanel({
   onBackup,
   onBackupProfile,
   onRestore,
+  onPremiumRestored,
   onClearAllData,
   onAddGrave,
   onEditGrave,
@@ -40,6 +49,7 @@ export function SettingsPanel({
   onBackup: () => void;
   onBackupProfile: () => void;
   onRestore: (file: File) => Promise<boolean>;
+  onPremiumRestored: () => void;
   onClearAllData: () => void;
   onAddGrave: () => void;
   onEditGrave: (id: string) => void;
@@ -51,9 +61,48 @@ export function SettingsPanel({
   const [toast, setToast] = useState<string | null>(null);
   const [dataOpen, setDataOpen] = useState(false);
 
-  const flash = (msg: string) => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [restoreEmail, setRestoreEmail] = useState("");
+
+  useEffect(() => {
+    // Returning from Stripe via the back button restores this page from bfcache.
+    const reset = () => setBusy(null);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
+  const flash = (msg: string, ms = 2200) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2200);
+    setTimeout(() => setToast(null), ms);
+  };
+
+  const runCheckout = async (key: string, start: () => Promise<void>) => {
+    setBusy(key);
+    try {
+      await start();
+    } catch {
+      setBusy(null);
+      flash(dict.checkoutFailed, 4000);
+    }
+  };
+
+  const submitRestore = async () => {
+    const email = restoreEmail.trim();
+    if (!email) return;
+    setBusy("restore");
+    try {
+      const ok = await restorePremium(email);
+      if (ok) {
+        onPremiumRestored();
+        flash(dict.premiumUnlocked, 3500);
+      } else {
+        flash(dict.restoreNotFound, 4000);
+      }
+    } catch {
+      flash(dict.restoreFailed, 4000);
+    } finally {
+      setBusy(null);
+    }
   };
 
   const setNotify = async (enabled: boolean) => {
@@ -292,34 +341,131 @@ export function SettingsPanel({
         )}
       </section>
 
-      <section className="space-y-3 border-t border-line pt-6 text-center font-sans text-sm text-ink-muted">
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <a
-            href={privacyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-line underline-offset-4 hover:text-ink"
-          >
-            {dict.privacyLink}
-          </a>
-          <a
-            href={termsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-line underline-offset-4 hover:text-ink"
-          >
-            {dict.termsLink}
-          </a>
-          <a
-            href={contactUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-line underline-offset-4 hover:text-ink"
-          >
-            {dict.contactLink}
-          </a>
+      <section className="space-y-3 border-t border-line pt-8">
+        <h3 className="font-serif text-base tracking-wider text-ink">
+          {dict.premiumTitle}
+        </h3>
+        <ul className="space-y-1 font-sans text-sm text-ink-muted">
+          {(settings.locale === "ja"
+            ? PREMIUM_PLACEHOLDER.featuresJa
+            : PREMIUM_PLACEHOLDER.featuresEn
+          ).map((f) => (
+            <li key={f}>· {f}</li>
+          ))}
+        </ul>
+        {settings.premiumUnlocked ? (
+          <p className="font-serif text-sm tracking-wide text-accent">
+            {dict.premiumActive}
+          </p>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() =>
+                runCheckout("premium", () => startPremiumCheckout())
+              }
+              className="tap-target w-full rounded-md bg-accent px-4 py-3.5 font-sans text-base tracking-wide text-paper transition hover:bg-ink disabled:opacity-60"
+            >
+              {busy === "premium" ? "…" : dict.premiumBuy}
+            </button>
+            <form
+              className="space-y-2 pt-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitRestore();
+              }}
+            >
+              <p className="font-sans text-sm text-ink-muted">
+                {dict.restoreTitle}
+              </p>
+              <p className="font-sans text-xs text-ink-faint">
+                {dict.restoreHint}
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  inputMode="email"
+                  value={restoreEmail}
+                  onChange={(e) => setRestoreEmail(e.target.value)}
+                  placeholder={dict.restoreEmailPlaceholder}
+                  className="tap-target min-w-0 flex-1 rounded-md border border-line bg-paper px-3 font-sans text-base text-ink outline-none focus:border-accent"
+                />
+                <button
+                  type="submit"
+                  disabled={busy !== null}
+                  className="tap-target shrink-0 rounded-md border border-line px-4 font-sans text-sm text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-60"
+                >
+                  {busy === "restore" ? "…" : dict.restoreAction}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
+      </section>
+
+      <section className="space-y-3 border-t border-line pt-8">
+        <h3 className="font-serif text-base tracking-wider text-ink">
+          {dict.tipTitle}
+        </h3>
+        <p className="font-sans text-sm leading-relaxed text-ink-muted">
+          {dict.tipBody}
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {TIP_AMOUNTS.map((amount) => (
+            <button
+              key={amount}
+              type="button"
+              disabled={busy !== null}
+              onClick={() =>
+                runCheckout(`tip-${amount}`, () => startTipCheckout(amount))
+              }
+              className="tap-target rounded-md border border-line px-2 py-3 font-sans text-base text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-60"
+            >
+              {busy === `tip-${amount}` ? "…" : `¥${amount.toLocaleString("ja-JP")}`}
+            </button>
+          ))}
         </div>
-        <p className="text-xs text-ink-faint">{COPYRIGHT}</p>
+      </section>
+
+      <section className="space-y-2 border-t border-line pt-6">
+        <h3 className="mb-1 font-sans text-sm tracking-wide text-ink-faint">
+          {dict.legalSection}
+        </h3>
+        <a
+          href={privacyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap-target flex w-full items-center rounded-md border border-line px-3 py-3.5 font-sans text-base text-ink-muted transition hover:border-accent hover:text-ink"
+        >
+          {dict.privacyLink}
+        </a>
+        <a
+          href={termsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap-target flex w-full items-center rounded-md border border-line px-3 py-3.5 font-sans text-base text-ink-muted transition hover:border-accent hover:text-ink"
+        >
+          {dict.termsLink}
+        </a>
+        <a
+          href={contactUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap-target flex w-full items-center rounded-md border border-line px-3 py-3.5 font-sans text-base text-ink-muted transition hover:border-accent hover:text-ink"
+        >
+          {dict.contactLink}
+        </a>
+        <a
+          href={LEGAL_URLS.tokushoho}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap-target flex w-full items-center rounded-md border border-line px-3 py-3.5 font-sans text-base text-ink-muted transition hover:border-accent hover:text-ink"
+        >
+          {dict.tokushohoLink}
+        </a>
       </section>
     </div>
   );

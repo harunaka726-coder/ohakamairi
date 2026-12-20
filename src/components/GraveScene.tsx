@@ -28,22 +28,7 @@ import { WeedLayer } from "./WeedLayer";
 import { PolishOverlay } from "./PolishOverlay";
 import { GraveVisual } from "./GraveVisual";
 import { t } from "@/i18n";
-
-const OFFERING_EMOJI: Record<string, string> = {
-  flowers: "🌸",
-  candle: "🕯️",
-  coffee: "☕",
-  tea: "🫖",
-  wine: "🍷",
-  beer: "🍺",
-  fruit: "🍊",
-  pet_treat: "🦴",
-  green_tea: "🍵",
-  water: "💧",
-  wagashi: "🍡",
-  incense: "🪔",
-  custom: "🖼️",
-};
+import { OfferingIcon } from "./OfferingIcon";
 
 export type GraveSceneHandle = {
   captureSnapshot: () => Promise<string | null>;
@@ -363,19 +348,12 @@ function DraggableOffering({
             className="animate-offering-ripple pointer-events-none absolute left-1/2 top-[28%] z-0 h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent-soft/50"
           />
         )}
-        {o.presetId === "custom" && o.photoBase64 ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={o.photoBase64}
-            alt=""
-            className="relative z-[1] h-16 w-16 rounded-md border border-line object-cover"
-            draggable={false}
-          />
-        ) : (
-          <span className="relative z-[1] text-3xl">
-            {OFFERING_EMOJI[o.presetId] ?? "✦"}
-          </span>
-        )}
+        <OfferingIcon
+          presetId={o.presetId}
+          photo={o.photoBase64}
+          size={48}
+          className="relative z-[1]"
+        />
         {o.memo && (
           <span
             className={`relative z-[1] line-clamp-2 text-center font-sans text-xs leading-tight ${

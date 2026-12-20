@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_JP, Noto_Serif_JP } from "next/font/google";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { PwaRegister } from "@/components/PwaRegister";
+import {
+  OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 const serif = Noto_Serif_JP({
@@ -16,13 +24,30 @@ const sans = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   // UI shows short name only; keep long phrases here for SEO / discoverability
   title: {
-    default: "ポケットメモリアル | Pocket Memorial",
-    template: "%s | ポケットメモリアル",
+    default: SITE_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "スマホでお墓参り。ログイン不要。端末の中だけで完結する、静かなお墓参りのアプリ Pocket Memorial - Still Here。",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "ja_JP",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [
+      { url: OG_IMAGE, width: 1200, height: 630, alt: SITE_TITLE },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
   keywords: [
     "スマホでお墓参り",
     "お墓参り",
@@ -42,13 +67,16 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/icon-192.svg",
-    apple: "/icon-192.svg",
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f5f0",
+  themeColor: "#faf8f5",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -64,6 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-bg font-sans text-ink">
         {children}
         <PwaRegister />
+        <GoogleAnalytics />
       </body>
     </html>
   );
